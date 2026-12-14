@@ -1,4 +1,4 @@
-const API_BASE = '/api';
+const API_BASE = 'https://hostel-management-system-yn36.onrender.com/api';
 const currentUser = JSON.parse(localStorage.getItem('hms_user'));
 
 if (!currentUser) {
