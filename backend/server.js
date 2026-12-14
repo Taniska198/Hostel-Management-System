@@ -5,15 +5,19 @@ const bcrypt = require('bcryptjs');
 const path = require('path');
 
 const app = express();
-const PORT = 5000;
+const PORT = process.env.PORT || 5000;
 
 app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '../frontend')));
 
-const db = new sqlite3.Database('./hostel.db', (err) => {
+const dbPath = process.env.VERCEL
+  ? path.join('/tmp', 'hostel.db')
+  : path.join(__dirname, 'hostel.db');
+
+const db = new sqlite3.Database(dbPath, (err) => {
   if (err) console.error('SQLite connection error:', err.message);
-  else console.log('Connected to SQLite3 database: hostel.db');
+  else console.log(`Connected to SQLite3 database at: ${dbPath}`);
 });
 
 db.serialize(() => {
