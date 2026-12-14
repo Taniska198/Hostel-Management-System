@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — Hostel Management</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <style>
+    .auth-page {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 410px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 32px;
+    }
+    .role-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg-subtle);
+      padding: 4px;
+      border-radius: var(--radius-sm);
+      margin: 20px 0;
+    }
+    .role-tab {
+      border: none;
+      background: transparent;
+      padding: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      border-radius: 4px;
+      cursor: pointer;
+      color: var(--text-secondary);
+    }
+    .role-tab.active {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+    .alert-box {
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      margin-bottom: 14px;
+      display: none;
+    }
+    .alert-error {
+      background: var(--status-danger-bg);
+      color: var(--status-danger-text);
+    }
+    .alert-success {
+      background: var(--status-success-bg);
+      color: var(--status-success-text);
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-page">
+    <div class="auth-card">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+        <div class="brand-mark">H</div>
+        <div>
+          <h1 style="font-size:17px; font-weight:700;">Hostel Management</h1>
+          <p style="font-size:12px; color:var(--text-secondary);">Residential Hostel Administration</p>
+        </div>
+      </div>
+
+      <div class="role-tabs">
+        <button type="button" class="role-tab active" onclick="setRole('admin', this)">Admin / Warden</button>
+        <button type="button" class="role-tab" onclick="setRole('student', this)">Student Portal</button>
+      </div>
+
+      <div id="alertBox" class="alert-box alert-error"></div>
+
+      <form id="authForm" onsubmit="handleAuthSubmit(event)">
+        <div class="form-group" id="nameField" style="display:none;">
+          <label>Full Name</label>
+          <input type="text" id="fullName" class="input" placeholder="Enter your full name" />
+        </div>
+
+        <div class="form-group">
+          <label>Institutional Email or Roll ID</label>
+          <input type="text" id="emailOrId" class="input" placeholder="Enter institutional email" required />
+        </div>
+
+        <div class="form-group">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+            <label id="passwordLabel" style="margin-bottom:0;">Password</label>
+            <a href="#" id="forgotLink" onclick="switchMode('forgot', event)" style="font-size:12px; color:var(--accent-primary); text-decoration:none; font-weight:500;">
+              Forgot password?
+            </a>
+          </div>
+          <input type="password" id="password" class="input" placeholder="Enter password" required />
+        </div>
+
+        <button type="submit" id="submitBtn" class="btn btn-primary" style="width:100%; justify-content:center; margin-top:6px;">
+          Sign In
+        </button>
+      </form>
+
+      <p style="margin-top:18px; font-size:12.5px; color:var(--text-secondary); text-align:center;">
+        <span id="toggleText">New resident?</span>
+        <a href="#" id="modeSwitchLink" onclick="toggleRegisterMode(event)" style="color:var(--accent-primary); font-weight:500; text-decoration:none;">
+          Create an account
+        </a>
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = '/api';
+    let selectedRole = 'admin';
+    let authMode = 'login'; // 'login' | 'register' | 'forgot'
+
+    function showMessage(msg, type = 'error') {
+      const box = document.getElementById('alertBox');
+      box.className = `alert-box ${type === 'success' ? 'alert-success' : 'alert-error'}`;
+      box.textContent = msg;
+      box.style.display = 'block';
+    }
+
+    function hideMessage() {
+      document.getElementById('alertBox').style.display = 'none';
+    }
+
+    function setRole(role, btn) {
+      selectedRole = role;
+      document.querySelectorAll('.role-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      hideMessage();
+      document.getElementById('emailOrId').placeholder =
+        role === 'admin' ? 'Enter institutional email' : 'Enter student Roll ID';
+    }
+
+    function switchMode(targetMode, e) {
+      if (e) e.preventDefault();
+      authMode = targetMode;
+      hideMessage();
+
+      const nameField = document.getElementById('nameField');
+      const passwordLabel = document.getElementById('passwordLabel');
+      const passwordInput = document.getElementById('password');
+      const forgotLink = document.getElementById('forgotLink');
+      const submitBtn = document.getElementById('submitBtn');
+      const toggleText = document.getElementById('toggleText');
+      const modeSwitchLink = document.getElementById('modeSwitchLink');
+
+      document.getElementById('emailOrId').value = '';
+      passwordInput.value = '';
+
+      if (authMode === 'register') {
+        nameField.style.display = 'block';
+        passwordLabel.textContent = 'Password';
+        passwordInput.placeholder = 'Create a password';
+        forgotLink.style.display = 'none';
+        submitBtn.textContent = 'Register Account';
+        toggleText.textContent = 'Already registered?';
+        modeSwitchLink.textContent = 'Sign in';
+      } else if (authMode === 'forgot') {
+        nameField.style.display = 'none';
+        passwordLabel.textContent = 'New Password';
+        passwordInput.placeholder = 'Enter new password (min 6 chars)';
+        forgotLink.style.display = 'none';
+        submitBtn.textContent = 'Reset Password';
+        toggleText.textContent = 'Remembered your password?';
+        modeSwitchLink.textContent = 'Back to Sign In';
+      } else {
+        nameField.style.display = 'none';
+        passwordLabel.textContent = 'Password';
+        passwordInput.placeholder = 'Enter password';
+        forgotLink.style.display = 'inline';
+        submitBtn.textContent = 'Sign In';
+        toggleText.textContent = 'New resident?';
+        modeSwitchLink.textContent = 'Create an account';
+      }
+    }
+
+    function toggleRegisterMode(e) {
+      e.preventDefault();
+      if (authMode === 'login') {
+        switchMode('register');
+      } else {
+        switchMode('login');
+      }
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      hideMessage();
+
+      const email_or_id = document.getElementById('emailOrId').value.trim();
+      const password = document.getElementById('password').value;
+      const full_name = document.getElementById('fullName').value.trim();
+
+      try {
+        if (authMode === 'register') {
+          const response = await axios.post(`${API_BASE}/register`, {
+            full_name,
+            email_or_id,
+            password,
+            role: selectedRole
+          });
+          localStorage.setItem('hms_user', JSON.stringify(response.data.user));
+          window.location.href = 'dashboard.html';
+        } else if (authMode === 'forgot') {
+          const response = await axios.post(`${API_BASE}/reset-password`, {
+            email_or_id,
+            role: selectedRole,
+            new_password: password
+          });
+          switchMode('login');
+          showMessage(response.data.message, 'success');
+        } else {
+          const response = await axios.post(`${API_BASE}/login`, {
+            email_or_id,
+            password,
+            role: selectedRole
+          });
+          localStorage.setItem('hms_user', JSON.stringify(response.data.user));
+          window.location.href = 'dashboard.html';
+        }
+      } catch (err) {
+        const errorMsg = err.response?.data?.error || 'Server unreachable. Make sure node server.js is running.';
+        showMessage(errorMsg, 'error');
+      }
+    }
+  </script>
+</body>
+</html>
