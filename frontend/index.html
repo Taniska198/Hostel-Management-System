@@ -116,7 +116,7 @@
   </div>
 
   <script>
-    const API_BASE = '/api';
+    const API_BASE = 'https://hostel-management-system-yn36.onrender.com/api';
     let selectedRole = 'admin';
     let authMode = 'login'; // 'login' | 'register' | 'forgot'
 
@@ -193,45 +193,61 @@
     }
 
     async function handleAuthSubmit(e) {
-      e.preventDefault();
-      hideMessage();
+    e.preventDefault();
+    hideMessage();
 
-      const email_or_id = document.getElementById('emailOrId').value.trim();
-      const password = document.getElementById('password').value;
-      const full_name = document.getElementById('fullName').value.trim();
+    const email_or_id = document.getElementById('emailOrId').value.trim();
+    const password = document.getElementById('password').value;
+    const full_name = document.getElementById('fullName').value.trim();
 
-      try {
+    try {
         if (authMode === 'register') {
-          const response = await axios.post(`${API_BASE}/register`, {
-            full_name,
-            email_or_id,
-            password,
-            role: selectedRole
-          });
-          localStorage.setItem('hms_user', JSON.stringify(response.data.user));
-          window.location.href = 'dashboard.html';
+            const response = await axios.post(`${API_BASE}/register`, {
+                full_name,
+                email_or_id,
+                password,
+                role: selectedRole
+            });
+
+            localStorage.setItem('hms_user', JSON.stringify(response.data.user));
+            window.location.href = 'dashboard.html';
+
         } else if (authMode === 'forgot') {
-          const response = await axios.post(`${API_BASE}/reset-password`, {
-            email_or_id,
-            role: selectedRole,
-            new_password: password
-          });
-          switchMode('login');
-          showMessage(response.data.message, 'success');
+            const response = await axios.post(`${API_BASE}/reset-password`, {
+                email_or_id,
+                role: selectedRole,
+                new_password: password
+            });
+
+            switchMode('login');
+            showMessage(response.data.message, 'success');
+
         } else {
-          const response = await axios.post(`${API_BASE}/login`, {
-            email_or_id,
-            password,
-            role: selectedRole
-          });
-          localStorage.setItem('hms_user', JSON.stringify(response.data.user));
-          window.location.href = 'dashboard.html';
+            const response = await axios.post(`${API_BASE}/login`, {
+                email_or_id,
+                password,
+                role: selectedRole
+            });
+
+            localStorage.setItem('hms_user', JSON.stringify(response.data.user));
+            window.location.href = 'dashboard.html';
         }
-      } catch (err) {
-        const errorMsg = err.response?.data?.error || 'Server unreachable. Make sure node server.js is running.';
-        showMessage(errorMsg, 'error');
-      }
+
+    } catch (error) {
+        console.error("Authentication error:", error);
+
+        const errorData = error.response?.data;
+
+        const message =
+            (typeof errorData?.message === 'string' && errorData.message) ||
+            (typeof errorData?.error === 'string' && errorData.error) ||
+            (typeof errorData === 'string' && errorData) ||
+            error.message ||
+            "Unable to connect to the server. Please try again.";
+
+        showMessage(message, 'error');
     }
+}
   </script>
 </body>
 </html>
